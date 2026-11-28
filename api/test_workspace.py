@@ -136,6 +136,23 @@ class WorkspaceBoundaryTests(TestCase):
         other = User.objects.create_user(username="other-shop", role=User.MANAGER_ROLE, repair_shop=self.other_shop)
         inactive = User.objects.create_user(username="disabled", role=User.TECHNICIAN_ROLE, repair_shop=self.shop, is_active=False)
         no_role = User.objects.create_user(username="no-role", repair_shop=self.shop)
+        self.client.force_authenticate(self.technician)
+        self.assertEqual(self.client.get(reverse("repair-assignees")).status_code, 403)
+        self.client.force_authenticate(self.reception)
+        options = self.client.get(reverse("repair-assignees"))
+        self.assertEqual(options.status_code, 200)
+        self.assertCountEqual(options.data, [
+            {"id": staff.pk, "username": staff.username}
+            for staff in (self.manager, self.reception, self.technician)
+        ])
+        for option in options.data:
+            response = self.client.post(reverse("repair-orders-list-create"), {
+                "customer_id": self.order.customer_id, "device_id": self.order.device_id,
+                "assigned_technician_id": option["id"],
+            }, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+            self.assertEqual(response.data["assigned_technician"]["id"], option["id"])
+
         self.client.force_authenticate(self.manager)
         for staff in (other, inactive, no_role):
             with self.subTest(staff=staff.username):

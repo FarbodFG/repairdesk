@@ -402,11 +402,17 @@ def obsolete_notification_reason(notification: Notification) -> str | None:
         REPAIR_READY: RepairOrder.READY_FOR_DELIVERY,
     }.get(notification.event_type)
     if expected_status is not None:
-        if order_status != expected_status:
+        # A quick handover still needs the pickup notification already in the queue.
+        ready_then_delivered = (
+            notification.event_type == REPAIR_READY
+            and order_status == RepairOrder.DELIVERED
+        )
+        if order_status != expected_status and not ready_then_delivered:
             return "وضعیت سفارش تغییر کرده و متن این پیامک دیگر به‌روز نیست."
         if notification.idempotency_key.startswith("repair-status-history:"):
             latest_history = RepairStatusHistory.objects.filter(
                 repair_order_id=notification.repair_order_id,
+                repair_new_status=expected_status,
             ).order_by("-pk").values_list("pk", flat=True).first()
             if notification.idempotency_key != f"repair-status-history:{latest_history}":
                 return "پیامک مربوط به تغییر وضعیت قدیمی سفارش است."

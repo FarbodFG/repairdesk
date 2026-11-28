@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import type { UseFormRegisterReturn } from 'react-hook-form'
 import { Field } from '../../components/ui/Field'
-import { roles } from '../../config/status'
 import { request } from '../../lib/api/client'
 import { keys } from '../../lib/api/queries'
 import type { Staff } from '../../types/api'
 import { useAuth } from '../auth/AuthProvider'
+
+type Assignee = Pick<Staff, 'id' | 'username'>
 
 export function RepairAssigneeField({ registration, current, error, optional }: {
   registration: UseFormRegisterReturn<'assigned_technician_id'>
@@ -14,32 +15,32 @@ export function RepairAssigneeField({ registration, current, error, optional }: 
   optional?: boolean
 }) {
   const { user } = useAuth()
-  const staff = useQuery({
-    queryKey: keys.staff,
-    queryFn: ({ signal }) => request<Staff[]>('accounts/', { signal }),
+  const assignees = useQuery({
+    queryKey: keys.repairAssignees,
+    queryFn: ({ signal }) => request<Assignee[]>('repairs/assignees/', { signal }),
   })
-  const others = staff.data?.filter((person) =>
-    person.id !== user?.id && person.is_active && person.role !== null && person.role in roles,
-  )
+  const self = assignees.data?.find((person) => person.id === user?.id)
+  const others = assignees.data?.filter((person) => person.id !== user?.id)
+  const currentUnavailable = current && !assignees.data?.some((person) => person.id === current.id)
 
   return (
     <>
       <Field
         label={optional ? 'تعمیرکار مسئول (اختیاری)' : 'تعمیرکار مسئول'}
         error={error}
-        hint={staff.isPending ? 'در حال دریافت کارکنان…' : undefined}
+        hint={assignees.isPending ? 'در حال دریافت کارکنان…' : undefined}
       >
         <select {...registration}>
           <option value="">بدون تخصیص</option>
-          {user && <option value={user.id}>خودم ({user.username})</option>}
-          {current && current.id !== user?.id && !others?.some((person) => person.id === current.id) && (
+          {self && <option value={self.id}>خودم ({self.username})</option>}
+          {currentUnavailable && (
             <option value={current.id} disabled>{current.username} (مسئول فعلی)</option>
           )}
           {others?.map((person) => <option key={person.id} value={person.id}>{person.username}</option>)}
         </select>
       </Field>
-      {staff.isError && (
-        <button type="button" className="text-link" onClick={() => void staff.refetch()}>
+      {assignees.isError && (
+        <button type="button" className="text-link" onClick={() => void assignees.refetch()}>
           تلاش دوباره برای دریافت کارکنان
         </button>
       )}

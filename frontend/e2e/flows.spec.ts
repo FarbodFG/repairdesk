@@ -434,7 +434,7 @@ test('انقضای واقعی access و پاک‌شدن نشست با refresh ن
 })
 
 test('مشتری موجود، مدل جست‌وجوشده و دستگاه موجود در ثبت سفارش', async ({ page }) => {
-  await login(page)
+  await login(page, 'qa_reception')
   await page.goto('/app/repairs/new')
   await page
     .getByLabel('انتخاب مشتری', { exact: true })
@@ -444,12 +444,14 @@ test('مشتری موجود، مدل جست‌وجوشده و دستگاه مو�
     .getByLabel('دستگاه مشتری', { exact: true })
     .selectOption({ label: 'Test Brand Test Phone' })
   await page.getByRole('button', { name: 'ادامه به جزئیات سفارش' }).click()
+  await page.getByLabel('تعمیرکار مسئول (اختیاری)').selectOption({ label: 'qa_manager' })
   const existingResponse = page.waitForResponse(
     (response) => response.url() === `${api}/repairs/` && response.request().method() === 'POST',
   )
   await page.getByRole('button', { name: 'ثبت و دریافت کد پیگیری' }).click()
   const existing = await existingResponse
   expect(existing.status()).toBe(201)
+  expect((await existing.json()).assigned_technician.username).toBe('qa_manager')
   expect(existing.request().postDataJSON()).toMatchObject({ customer_id: 1, device_id: 1 })
   expect(existing.request().postDataJSON()).not.toHaveProperty('new_customer')
   await expect(page).toHaveURL(/\/app\/repairs\/\d+$/)

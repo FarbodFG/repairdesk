@@ -34,10 +34,20 @@ from .serializer import (
     RepairStatusHistorySerializer,
     PublicRepairTrackingSerializer,
     UnassignedRepairSerializer,
+    eligible_repair_assignees,
 )
 from .models import RepairOrder, RepairStatusHistory
 from .pagination import RepairOrderPagination
 from .scopes import UNASSIGNED_ACTIVE_REPAIRS, repair_scopes
+
+
+class RepairAssigneeListView(APIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated, IsManagerOrReceptionist]
+
+    def get(self, request):
+        assignees = eligible_repair_assignees(request.user).order_by('username', 'pk')
+        return Response(list(assignees.values('id', 'username')))
 
 
 class UnassignedRepairListView(ListAPIView):

@@ -22,6 +22,7 @@ export const keys = {
   devices: (id: number) => ['customers', id, 'devices'] as const,
   customerHistory: (id: number, page: number) => ['customers', id, 'history', page] as const,
   staff: ['staff'] as const,
+  repairAssignees: ['staff', 'repair-assignees'] as const,
   notifications: ['notifications'] as const,
   notificationList: (query: string) => ['notifications', 'list', query] as const,
   models: (search: string, page: number) => ['models', search, page] as const,

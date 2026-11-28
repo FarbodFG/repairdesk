@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     ClaimRepairView,
+    RepairAssigneeListView,
     RepairOrderListCreateView,
     RepairOrderDetailView,
     RepairOrderHistoryView,
@@ -14,6 +15,11 @@ urlpatterns = [
         '',
         RepairOrderListCreateView.as_view(),
         name='repair-orders-list-create',
+    ),
+    path(
+        'assignees/',
+        RepairAssigneeListView.as_view(),
+        name='repair-assignees',
     ),
     path(
         'unassigned/',

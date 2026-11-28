@@ -73,6 +73,7 @@ class RepairOrderSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
         write_only=True,
+        error_messages={'does_not_exist': 'کارمند انتخاب‌شده برای تخصیص در دسترس نیست.'},
     )
 
     repair_status_display = serializers.CharField(
@@ -216,6 +217,7 @@ class RepairOrderUpdateSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
         write_only=True,
+        error_messages={'does_not_exist': 'کارمند انتخاب‌شده برای تخصیص در دسترس نیست.'},
     )
 
     receive_now = serializers.BooleanField(

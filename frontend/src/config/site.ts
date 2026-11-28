@@ -1,6 +1,6 @@
 export const site = {
   shopName: import.meta.env.VITE_SHOP_NAME || 'شهر آفتاب',
-  phone: import.meta.env.VITE_SHOP_PHONE || '09191861006',
+  phone: import.meta.env.VITE_SHOP_PHONE || '09910222164',
   address: (import.meta.env.VITE_SHOP_ADDRESS || null) as string | null,
   hours: import.meta.env.VITE_SHOP_HOURS || 'شنبه تا پنجشنبه، ۱۰:۰۰ تا ۱۳:۰۰ و ۱۷:۰۰ تا ۲۱:۰۰',
   currency: import.meta.env.VITE_CURRENCY_LABEL || 'تومان',

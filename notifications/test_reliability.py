@@ -174,7 +174,7 @@ class NotificationReliabilityTests(NotificationTestDataMixin, TestCase):
         for event, new_status in (
             (REPAIR_CREATED, RepairOrder.CANCELLED),
             (REPAIR_WAITING_FOR_PARTS, RepairOrder.REPAIRING),
-            (REPAIR_READY, RepairOrder.DELIVERED),
+            (REPAIR_READY, RepairOrder.CANCELLED),
         ):
             notification = self.create_notification(f"obsolete-{event}", event)
             RepairOrder.objects.filter(pk=self.order.pk).update(repair_status=new_status)
@@ -189,6 +189,39 @@ class NotificationReliabilityTests(NotificationTestDataMixin, TestCase):
         notification.refresh_from_db()
         self.assertEqual(notification.status, Notification.Status.CANCELLED)
         get_provider.assert_not_called()
+
+    @patch("notifications.services.get_provider")
+    def test_worker_sends_ready_once_after_rapid_delivery(self, get_provider):
+        client = APIClient()
+        client.force_authenticate(self.manager)
+        url = reverse("repair-order-detail", args=[self.order.pk])
+        for repair_status in (
+            RepairOrder.INSPECTING,
+            RepairOrder.WAITING_FOR_PARTS,
+            RepairOrder.REPAIRING,
+            RepairOrder.READY_FOR_DELIVERY,
+            RepairOrder.DELIVERED,
+        ):
+            response = client.patch(url, {"repair_status": repair_status}, format="json")
+            self.assertEqual(response.status_code, 200, response.data)
+
+        ready = Notification.objects.get(repair_order=self.order, event_type=REPAIR_READY)
+        waiting = Notification.objects.get(repair_order=self.order, event_type=REPAIR_WAITING_FOR_PARTS)
+        self.assertEqual(ready.status, Notification.Status.PENDING)
+        get_provider.return_value.send.return_value = ProviderSendResult(
+            status=ProviderSendStatus.SENT, provider_message_id="1",
+        )
+        call_command("process_notifications", stdout=StringIO())
+        call_command("process_notifications", stdout=StringIO())
+
+        ready.refresh_from_db()
+        waiting.refresh_from_db()
+        self.assertEqual(ready.status, Notification.Status.SENT)
+        self.assertEqual(ready.attempt_count, 1)
+        self.assertEqual(waiting.status, Notification.Status.CANCELLED)
+        self.assertEqual(waiting.attempt_count, 0)
+        get_provider.return_value.send.assert_called_once()
+        self.assertEqual(get_provider.return_value.send.call_args.kwargs["template_key"], REPAIR_READY)
 
     def test_repeated_waiting_status_sends_only_the_latest_transition(self):
         self.order.change_status(RepairOrder.INSPECTING, self.manager)
